@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind Spot Target Calculator</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/bsm/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/bsm/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/bsm/apple-touch-icon.png" sizes="180x180">
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<header>
+  <h1>Blind Spot Target Calculator<small>OnsitePASS &middot; measure straight out instead of an angle</small></h1>
+  <select id="vehSel" aria-label="Saved vehicle"></select>
+  <button id="btnPreset" title="Put the saved vehicle's angle and Distance to Target back in">Load vehicle values</button>
+  <button id="btnEdit">Edit vehicle</button>
+  <button id="btnAdd">Add vehicle</button>
+  <span class="sp"></span>
+  <button id="btnImport">Import JSON</button>
+  <button id="btnExport">Export JSON</button>
+  <button id="btnPrint" class="pri" style="background:#2f8fff;border-color:#2f8fff">Print layout sheet</button>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <div class="vshead"><h2>Vehicle &amp; setup</h2><span id="vinYmm" class="vsymm" hidden></span><button type="button" id="btnSaveVin" class="linkbtn" hidden title="Save this vehicle with the current angle and distance">Save vehicle</button></div>
+      <div class="vinrow">
+        <span class="vinbox"><input id="vinIn" maxlength="20" placeholder="VIN (17 characters)" aria-label="VIN" autocomplete="off" spellcheck="false"><button type="button" id="btnVinClear" class="vinx" title="Clear vehicle" aria-label="Clear vehicle" hidden>&times;</button></span>
+        <button id="btnDecode" class="pri">Decode VIN</button>
+      </div>
+      <div id="vinMsg" class="msg"></div>
+      <div class="seg" role="group" aria-label="Target location">
+        <button id="modeRear" type="button" class="on">Rear</button><button id="modeFront" type="button">Front</button>
+      </div><span class="seglbl" id="modeLbl">Targets behind the rear bumper</span>
+    </div>
+
+    <div class="card">
+      <h2>Triangle &mdash; enter any 2 values</h2>
+      <div class="units" role="radiogroup" aria-label="Units">
+        <label><input type="radio" name="unit" value="mm" checked>mm</label>
+        <label><input type="radio" name="unit" value="in">inches</label>
+        <label><input type="radio" name="unit" value="ftin">ft / in</label>
+        <label><input type="radio" name="unit" value="m">m</label>
+      </div>
+      <div id="fields"></div>
+      <div id="msg" class="msg"></div>
+      <p class="hint">Enter the Angle from SI and Distance to Target from the OE procedure, or any two values (at least one a length). Blue boxes are what you entered; the green block is calculated. Typing in a third box replaces the oldest entry. Inches accept fractions like <code>6 5/16</code>.</p>
+    </div>
+
+  </section>
+
+  <section>
+    <div class="diag">
+      <div id="diagram"></div>
+      <div class="legend">
+        <span style="--c:var(--rear)" id="lgX">Leg A&rarr;E along centerline (X)</span>
+        <span style="--c:var(--side)">Side leg E&rarr;D (Y)</span>
+        <span style="--c:var(--hyp)">Distance to Target A&rarr;D (check)</span>
+        <span style="--c:#777">Line C at the angle from SI</span>
+        <span style="--c:rgba(240,160,0,.55)">Inspection area, if entered (keep clear)</span>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Drawing is to scale (1 m grid). The car picture is a generic sedan scaled to the vehicle's length and width. Always follow the OE procedure; this tool only converts the angle and distance into straight-line measurements.</footer>
+
+<div id="printSheet"></div>
+
+<div class="modal" id="modal">
+  <form id="vehForm" autocomplete="off" novalidate>
+    <h3 id="formTitle">Vehicle</h3>
+    <label>VIN
+      <span class="vinrow"><input name="vin" maxlength="20" spellcheck="false" placeholder="17 characters"><button type="button" id="btnFormDecode">Decode</button></span>
+    </label>
+    <div id="formVinMsg" class="msg"></div>
+    <div class="row3">
+      <label>Year<input name="vehicle_year" inputmode="numeric"></label>
+      <label>Make<input name="vehicle_make"></label>
+      <label>Model<input name="vehicle_model"></label>
+    </div>
+    <div class="row3">
+      <label>Trim<input name="trim"></label>
+      <label>Body<input name="body_class"></label>
+      <label>Drive<input name="drive_type"></label>
+    </div>
+    <h4>Calibration values (from the OE procedure)</h4>
+    <div class="row3">
+      <label>Angle from SI (&deg;)<span class="lronly"> &ndash; left</span><input name="angle_deg" inputmode="decimal"></label>
+      <label>Distance to Target A&rarr;D (mm)<span class="lronly"> &ndash; left</span><input name="distance_mm" inputmode="decimal"></label>
+      <label>Targets at<select name="setup_location"><option value="rear">Rear</option><option value="front">Front</option></select></label>
+    </div>
+    <label class="chk"><input type="checkbox" name="side_split"> Different left / right (the procedure gives each side its own angle and distance)</label>
+    <div class="row3 lronly">
+      <label>Angle from SI (&deg;) &ndash; right<input name="angle_right_deg" inputmode="decimal"></label>
+      <label>Distance to Target A&rarr;D (mm) &ndash; right<input name="distance_right_mm" inputmode="decimal"></label>
+    </div>
+    <div class="row2">
+      <label>Reflector center height (mm)<input name="reflector_height_mm" inputmode="decimal"></label>
+      <label>Procedure name<input name="procedure" placeholder="e.g. Blind spot monitor target adjustment"></label>
+    </div>
+    <label>Point A (how to find it)<input name="reference_point" placeholder="e.g. bumper center, plumbed from the emblem"></label>
+    <h4>Optional: inspection area and drawing size</h4>
+    <div class="row3">
+      <label>Area width (mm)<input name="ia_width_mm" inputmode="numeric"></label>
+      <label>Area beside car (mm)<input name="ia_into_vehicle_mm" inputmode="numeric" title="How far the area reaches alongside the car from the bumper line"></label>
+      <label>Area beyond bumper (mm)<input name="ia_away_mm" inputmode="numeric"></label>
+    </div>
+    <div class="row2">
+      <label>Vehicle length (mm)<input name="vehicle_length_mm" inputmode="numeric" placeholder="4900"></label>
+      <label>Vehicle width w/o mirrors (mm)<input name="vehicle_width_mm" inputmode="numeric" placeholder="1850"></label>
+    </div>
+    <label>Notes<textarea name="notes" rows="2"></textarea></label>
+    <div id="formErr" class="msg"></div>
+    <div class="acts">
+      <button type="button" class="l" id="btnDel">Delete</button>
+      <button type="button" id="btnCancel">Cancel</button>
+      <button type="submit" class="pri">Save vehicle</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/*__SOLVER__*/
+</script>
+<script>
+/*__VIN__*/
+</script>
+<script>
+var BUILTIN_DATA = /*__VEHICLES__*/;
+var CAR_IMG_B64 = "/*__CARIMG__*/";
+/* Car picture calibration (pixels in the embedded picture). */
+var CAR_CAL = /*__CARCAL__*/;
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>
