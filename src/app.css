@@ -173,3 +173,10 @@ main.split{grid-template-columns:minmax(330px,520px) 1fr}
 .sidecard .fld .nm i{display:none}
 .sidecard .fld{padding:4px 0}
 @media (max-width:1380px){header select{min-width:210px}}
+
+/* v9: phones keep a compact title bar; vehicle and file actions stay on desktop */
+@media (max-width:760px){
+  header{padding:10px 14px;gap:0}
+  header h1{margin:0}
+  header select,header button,header .sp{display:none}
+}
